@@ -4,7 +4,7 @@ import { LEVELS } from './levels.js';
 import { Character, PLAYER_LOOK } from './character.js';
 import { Input } from './input.js';
 import { damp, wrap, texture } from './geo.js';
-import { unlock, setMuted, hush, sfx, speak, ambience, loadVoice, VOICES, TAKES } from './audio.js';
+import { unlock, setMuted, hush, sfx, speak, ambience, blocked, loadVoice, VOICES, TAKES } from './audio.js';
 import { Stealth, NEAR, LOUD, MAX_HP } from './stealth.js';
 import { drawCard, BACKDROPS, CARD_W, CARD_H } from './card.js';
 
@@ -17,7 +17,7 @@ const RANKS = ['Insufferable', 'Exhausting', 'A bit much'];
 
 // ---------------------------------------------------------------- save file
 const KEY = 'i-went-to-japan';
-const save = { levels: {}, muted: false, voice: 'actually', said: 0, name: '', backdrop: 'fuji' };
+const save = { levels: {}, muted: false, voice: 'actually', said: 0, name: '', backdrop: 'fuji', invertX: false, invertY: false };
 try { Object.assign(save, JSON.parse(localStorage.getItem(KEY)) || {}); } catch { /* private mode */ }
 if (!VOICES.some((v) => v.id === save.voice)) save.voice = 'actually';
 if (!save.said) save.said = Object.values(save.levels).reduce((n, l) => n + (l.brags || 0), 0);
@@ -68,7 +68,7 @@ const people = () => W.npcs.filter((n) => !n.extra);
 
 function load(i) {
   W?.dispose(); idx = i; L = LEVELS[i]; const w = (W = new World(scene)); L.build(w); spy = L.stealth ? new Stealth(w, { pop: (k, n) => pop(k, n.x, heightOf(n) + 0.1, n.z, 0.75, 1.1), hit, heal: hearts }) : null; w.finish();
-  sneak = false; falls = downT = 0; player.sneaking = false; player.bones.root.rotation.x = player.lift = 0; document.body.classList.toggle('stealth', !!spy); document.body.classList.remove('sneaking', 'spotted'); hearts(MAX_HP); if (L.twinVoice || L.finale) loadVoice(twinVoice());
+  sneak = false; $('sneak').setAttribute('aria-pressed', 'false'); falls = downT = 0; player.sneaking = false; player.bones.root.rotation.x = player.lift = 0; document.body.classList.toggle('stealth', !!spy); document.body.classList.remove('sneaking', 'spotted'); hearts(MAX_HP); if (L.twinVoice || L.finale) loadVoice(twinVoice());
   const e = L.env; sun.color.set(e.sun); sun.intensity = e.sunI; hemi.color.set(e.sky); hemi.groundColor.set(e.ground); hemi.intensity = e.hemi;
   scene.fog = new THREE.Fog(e.fog[0], e.fog[1], e.fog[2]); scene.background = new THREE.Color(e.clear || e.fog[0]);
   time = brags = got = chain = doneT = sayT = cool = shake = punch = feed = 0; aired = false; wave = null; charge = -1; finale = null; queue = []; lookIdle = 9;
@@ -82,14 +82,16 @@ function start(i) {
   show(null); load(i); state = 'play'; input.active = true; canvas.focus({ preventScroll: true }); $('hud').hidden = false; hud(true);
   $('brief-name').textContent = L.title_ja || L.name; $('brief').lang = $('count').lang = $('par').lang = L.lang || 'en'; $('brief-text').textContent = L.brief; const b = $('brief'); b.classList.remove('on'); void b.offsetWidth; b.classList.add('on');
   hintStep = i === 0 && !save.levels[LEVELS[0].id] ? 1 : spy ? 3 : 0; moved = 0; hint();
+  if (phone && !soundTold) { soundTold = true; setTimeout(() => { if (state === 'play') toast(save.muted ? 'Sound is off. Turn it on from the pause menu.' : blocked() ? 'Your browser is blocking the sound. Tap anywhere to start it.' : 'Can’t hear anything? Turn your volume up.', 4); }, 6500); } else if (save.muted && !soundTold) { soundTold = true; toast('Sound is off. Turn it on from the pause menu.', 4); }
   grabPointer();
 }
+let soundTold = false;
 function grabPointer() { if (input.mode === 'keys' && matchMedia('(any-pointer: fine)').matches) try { canvas.requestPointerLock?.()?.catch?.(() => {}); } catch { /* optional */ } }
 function hint(text) {
   const el = $('hint'), m = input.mode;
-  if (text === undefined && hintStep === 1) text = { keys: 'Walk with W A S D. Look with the mouse.', touch: 'Drag on the left to walk. Drag on the right to look.', pad: 'Left stick to walk, right stick to look.' }[m];
-  if (text === undefined && hintStep === 2) text = { keys: 'Press E near people. Hold it to say it louder.', touch: 'Tap the button near people. Hold it to say it louder.', pad: 'Press A near people. Hold it to say it louder.' }[m];
-  if (text === undefined && hintStep === 3) text = { keys: 'Press C to sneak. Stay out of their sight, get close, then press E.', touch: 'Tap Sneak. Stay out of their sight, get close, then tap the button.', pad: 'Press B to sneak. Stay out of their sight, get close, then press A.' }[m];
+  if (text === undefined && hintStep === 1) text = { keys: 'Walk with W A S D. Look with the mouse.', touch: 'Walk with the circle. Drag anywhere on the right to look.', pad: 'Left stick to walk, right stick to look.' }[m];
+  if (text === undefined && hintStep === 2) text = { keys: 'Press E near people. Hold it to say it louder.', touch: 'Tap “I went to Japan” near people. Hold it to say it louder.', pad: 'Press A near people. Hold it to say it louder.' }[m];
+  if (text === undefined && hintStep === 3) text = { keys: 'Press C to sneak. Stay out of their sight, get close, then press E.', touch: 'Tap Sneak. Stay out of their sight, get close, then tell them.', pad: 'Press B to sneak. Stay out of their sight, get close, then press A.' }[m];
   el.textContent = text || ''; el.classList.toggle('on', !!text);
 }
 
@@ -133,7 +135,8 @@ function untoast() { toastT = 0; $('toast').classList.remove('on'); document.bod
 // ---------------------------------------------------------------- getting shot
 function hearts(n) { $('hp').hidden = !spy && !L?.stealth; [...$('hp').children].forEach((c, i) => c.classList.toggle('off', i >= n)); }
 function hit(hp) { hearts(hp); sfx.hurt(); navigator.vibrate?.(60); if (!calm) shake = 1; const h = $('hurt'); h.classList.remove('on'); void h.offsetWidth; h.classList.add('on'); if (hp <= 0 && !downT) { downT = 0.001; falls++; charge = -1; disc.visible = false; player.setFace('shock'); player.pose = 'idle'; player.sneaking = false; sfx.down(); } }
-function setSneak(on) { if (!spy || state !== 'play') return; sneak = on; player.sneaking = on; document.body.classList.toggle('sneaking', on); $('sneak').setAttribute('aria-pressed', String(on)); }
+function setRun(on) { input.running = on; $('run').setAttribute('aria-pressed', String(on)); if (on && sneak) setSneak(false); }
+function setSneak(on) { if (state !== 'play') return; sneak = on; if (on) setRun(false); player.sneaking = on; document.body.classList.toggle('sneaking', on); $('sneak').setAttribute('aria-pressed', String(on)); }
 function getUp() { downT = 0; spy.respawn(); hearts(MAX_HP); setSneak(false); Object.assign(P, { x: W.spawn.x, z: W.spawn.z, vx: 0, vz: 0, yaw: W.spawn.yaw }); camYaw = W.spawn.yaw; camPitch = 0.16; camSnap = true; player.bones.root.rotation.x = player.lift = 0; player.setFace('calm'); player.snap = true; queue = queue.filter((q) => q[0] < 0.7); wave = null; disc.visible = false; $('bubble').classList.remove('on'); document.body.classList.remove('saying', 'spotted'); show(null); state = 'play'; input.active = true; grabPointer(); }
 
 // ---------------------------------------------------------------- simulation
@@ -183,7 +186,7 @@ function stepFinale(dt) {
 function tick(dt) {
   clock += dt; for (const q of [...queue]) if ((q[0] -= dt) <= 0) { queue.splice(queue.indexOf(q), 1); q[1](); }
   if (state === 'play') {
-    time += dt; cool = Math.max(0, cool - dt); const [lx, ly] = input.takeLook(); if (lx || ly) lookIdle = 0; else lookIdle += dt; camYaw -= lx; camPitch = Math.max(-0.12, Math.min(0.95, camPitch + ly));
+    time += dt; cool = Math.max(0, cool - dt); const [lx, ly] = input.takeLook(); if (lx || ly) lookIdle = 0; else lookIdle += dt; camYaw -= save.invertX ? -lx : lx; camPitch = Math.max(-0.12, Math.min(0.95, camPitch + (save.invertY ? -ly : ly)));
     const m = finale || downT ? { x: 0, y: 0 } : input.move, l = Math.hypot(m.x, m.y); if (charge >= 0) { charge += dt; }
     if (m.run && sneak && l > 0.5 && input.mode === 'keys') setSneak(false);
     const sp = (sneak ? 1.95 : m.run ? 5.2 : 3.3) * (charge >= 0 ? 0.5 : 1) * (sayT > 0.9 ? 0.25 : 1), fx = Math.sin(camYaw), fz = Math.cos(camYaw);
@@ -259,7 +262,7 @@ function hud(force) {
 }
 
 // ---------------------------------------------------------------- screens
-const SCREENS = ['title', 'passport', 'result', 'pause', 'card', 'voices', 'fail'];
+const SCREENS = ['title', 'passport', 'result', 'pause', 'card', 'voices', 'settings', 'fail'];
 function show(id) { for (const s of SCREENS) $(s).hidden = s !== id; document.body.dataset.screen = id || 'play'; untoast(); if (id) { input.active = false; input.reset(); if (document.pointerLockElement) document.exitPointerLock(); $(id).querySelector('[data-first]')?.focus({ preventScroll: true }); } }
 function title() {
   load(0); state = 'title'; $('hud').hidden = true; Object.assign(P, { ...LEVELS[0].title, yaw: 0 }); player.yaw = 0; player.pose = 'talk'; player.setFace('happy'); sayT = 3; show('title');
@@ -269,7 +272,7 @@ const go = (f) => { unlock(); sfx.tap(); f(); };
 function stampHTML(l, s, fresh) { return `<span class="stamp r${s.rank}${fresh ? ' fresh' : ''}"><b lang="ja">${l.kanji}</b><i>${RANKS[s.rank]}</i></span>`; }
 function passport() {
   if (state !== 'title') { load(0); state = 'title'; Object.assign(P, { ...LEVELS[0].title, yaw: 0 }); player.yaw = 0; } $('hud').hidden = true;
-  $('grid').replaceChildren(...LEVELS.map((l, i) => { const s = save.levels[l.id], b = document.createElement('button'), open = unlocked(i); b.className = 'visa' + (s ? ' done' : ''); b.disabled = !open; if (!s && open) b.dataset.first = ''; b.innerHTML = `<span class="slot">${s ? stampHTML(l, s) : ''}</span><strong>${l.name}</strong><small>${s ? `${fmt(s.score)} told in ${s.brags} ${s.brags === 1 ? 'go' : 'goes'}` : open ? 'Nobody knows yet' : 'Finish the one before'}</small>`; b.onclick = () => go(() => start(i)); return b; }));
+  $('grid').classList.toggle('seven', LEVELS.length === 7); $('grid').replaceChildren(...LEVELS.map((l, i) => { const s = save.levels[l.id], b = document.createElement('button'), open = unlocked(i); b.className = 'visa' + (s ? ' done' : ''); b.disabled = !open; if (!s && open) b.dataset.first = ''; b.innerHTML = `<span class="slot">${s ? stampHTML(l, s) : ''}</span><strong>${l.name}</strong><small>${s ? `${fmt(s.score)} told in ${s.brags} ${s.brags === 1 ? 'go' : 'goes'}` : open ? 'Nobody knows yet' : 'Finish the one before'}</small>`; b.onclick = () => go(() => start(i)); return b; }));
   $('grand').textContent = fmt(total()); $('grand').nextSibling.textContent = total() === 1 ? ' person knows' : ' people know'; show('passport');
 }
 function finish() {
@@ -314,6 +317,13 @@ function voices() {
   voiceBack = document.body.dataset.screen; if (voiceBack === 'pause') hush(false);
   $('voice-list').replaceChildren(...VOICES.map((v) => { const b = document.createElement('button'); b.className = 'voice'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(v.id === save.voice)); if (v.id === save.voice) b.dataset.first = ''; b.innerHTML = `<strong>${v.name}</strong><small>${v.note}</small>`; let n = 0; b.onclick = () => { unlock(); save.voice = v.id; store(); [...$('voice-list').children].forEach((o) => o.setAttribute('aria-checked', String(o === b))); if (save.muted) toast('Sound is off, so you won’t hear it.'); speak(v.id, 'abdx'[n++ % 4]); }; loadVoice(v.id); return b; })); show('voices');
 }
+let setBack = 'title';
+function settings() {
+  setBack = document.body.dataset.screen; sfx.tap(); for (const b of document.querySelectorAll('.switch')) { const k = b.dataset.key; b.setAttribute('aria-checked', String(k === 'sound' ? !save.muted : save[k])); } show('settings');
+}
+document.querySelectorAll('.switch').forEach((b) => (b.onclick = () => {
+  const k = b.dataset.key; if (k === 'sound') { save.muted = !save.muted; setMuted(save.muted); unlock(); if (setBack === 'pause') hush(true); muteUI(); } else save[k] = !save[k]; store(); sfx.tap(); b.setAttribute('aria-checked', String(k === 'sound' ? !save.muted : save[k]));
+}));
 function closeVoices() { sfx.tap(); if (voiceBack === 'pause') { show('pause'); hush(true); } else title(); }
 
 function pause() { if (state === 'pause') return resume(); if (state !== 'play') return; state = 'pause'; $('pause-name').textContent = L.name; show('pause'); hush(true); }
@@ -325,9 +335,13 @@ const input = new Input(canvas, { stick: $('stick'), knob: $('knob'), say: $('sa
 $('b-pause').onclick = () => { sfx.tap(); pause(); }; $('resume').onclick = resume; $('restart').onclick = () => { hush(false); start(idx); }; $('quit').onclick = () => { hush(false); state = 'quit'; passport(); };
 $('again').onclick = () => go(() => start(idx)); $('r-passport').onclick = () => go(passport); $('share').onclick = () => go(cardScreen); $('to-passport').onclick = () => go(passport); $('p-back').onclick = () => go(title); $('p-share').onclick = () => go(cardScreen); $('card-share').onclick = share; $('card-save').onclick = download; $('card-back').onclick = () => { sfx.tap(); if (cardBack === 'result') show('result'); else passport(); };
 let typing; $('card-name').oninput = (e) => { save.name = e.target.value.slice(0, 24); store(); clearTimeout(typing); typing = setTimeout(makeCard, 220); };
-document.querySelectorAll('.pick-voice').forEach((b) => (b.onclick = voices)); $('voice-done').onclick = closeVoices; $('retry').onclick = () => { unlock(); getUp(); }; $('fail-quit').onclick = () => { state = 'quit'; passport(); };
+document.querySelectorAll('.pick-voice').forEach((b) => (b.onclick = voices)); $('voice-done').onclick = closeVoices; document.querySelectorAll('.open-settings').forEach((b) => (b.onclick = settings)); $('settings-done').onclick = () => { sfx.tap(); if (setBack === 'pause') show('pause'); else title(); }; $('retry').onclick = () => { unlock(); getUp(); }; $('fail-quit').onclick = () => { state = 'quit'; passport(); };
+$('run').addEventListener('pointerdown', (e) => { e.preventDefault(); if (e.pointerType !== 'mouse') input.setMode('touch'); setRun(!input.running); });
 for (const n of ['pointerdown']) $('sneak').addEventListener(n, (e) => { e.preventDefault(); if (e.pointerType !== 'mouse') input.setMode('touch'); setSneak(!sneak); });
-const muteUI = () => document.querySelectorAll('.mute').forEach((b) => { b.textContent = save.muted ? 'Sound off' : 'Sound on'; b.setAttribute('aria-pressed', String(!save.muted)); });
+const muteUI = () => { $('sound-off').hidden = !save.muted; document.querySelectorAll('.mute').forEach((b) => { b.textContent = save.muted ? 'Sound off' : 'Sound on'; b.setAttribute('aria-pressed', String(!save.muted)); }); };
+$('sound-off').onclick = () => { save.muted = false; store(); setMuted(false); unlock(); muteUI(); sfx.tap(); };
+// Phones can suspend sound (a call, a locked screen, a first tap that did not count), so any touch wakes it.
+for (const n of ['pointerup', 'touchend', 'keydown']) addEventListener(n, () => { if (state !== 'pause' && !document.hidden) unlock(); }, { passive: true });
 document.querySelectorAll('.mute').forEach((b) => (b.onclick = () => { save.muted = !save.muted; store(); setMuted(save.muted); if (state !== 'pause') unlock(); muteUI(); })); setMuted(save.muted); muteUI();
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (state === 'play') pause(); else hush(true); } else if (state !== 'pause') hush(false); });
 addEventListener('gesturestart', (e) => e.preventDefault()); document.addEventListener('dblclick', (e) => e.preventDefault());
@@ -351,7 +365,11 @@ function loop(now) {
 (async () => {
   await Promise.race([Promise.all([document.fonts.load("italic 900 40px 'Barlow Condensed'"), document.fonts.load("900 40px 'Barlow Condensed'"), document.fonts.load('40px Dela', 'ラーメン寿司お茶神社日本葬報銀婚医')]), new Promise((r) => setTimeout(r, 4000))]).catch(() => {});
   G = { bang: glyph('!', '#ffe14a', 220), plus: glyph('+1', '#fff', 150), zero: glyph('+0', '#a9a3b4', 150), dots: glyph('…', '#fff', 200), zzz: glyph('Zzz', '#a8d8ff', 130), what: glyph('?', '#ffe14a', 220), spot: glyph('!', '#ff2a48', 220) }; loadVoice(save.voice);
-  resize(); title(); document.body.classList.add('ready'); last = performance.now(); if (!window.__manual) requestAnimationFrame(loop);
+  resize(); title(); document.body.classList.add('ready');
+  if (phone && Math.min(screen.width, screen.height) < 600) { // suggest landscape, once per visit
+    const up = matchMedia('(orientation: portrait)'), done = () => { $('turn').hidden = true; up.removeEventListener?.('change', done); document.body.classList.remove('turning'); $('play').focus({ preventScroll: true }); };
+    if (up.matches) { $('turn').hidden = false; document.body.classList.add('turning'); up.addEventListener?.('change', done); $('turn-skip').onclick = () => { unlock(); done(); }; }
+  } last = performance.now(); if (!window.__manual) requestAnimationFrame(loop);
   document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement && state !== 'play') document.exitPointerLock(); });
-  window.game = { cardScreen, voices, setSneak, get spy() { return spy; }, tick, draw, info: renderer.info, start, title, passport, sayDown, sayUp, finish, P, input, player, load, get s() { return { state, got, brags, told: W && told(), all: W && people().length, time, W, shown, camYaw, finale }; }, cam(y, p) { camYaw = y; camPitch = p ?? camPitch; camSnap = true; } };
+  window.game = { cardScreen, voices, settings, setSneak, setRun, save, get pitch() { return camPitch; }, get spy() { return spy; }, tick, draw, info: renderer.info, start, title, passport, sayDown, sayUp, finish, P, input, player, load, get s() { return { state, got, brags, told: W && told(), all: W && people().length, time, W, shown, camYaw, finale }; }, cam(y, p) { camYaw = y; camPitch = p ?? camPitch; camSnap = true; } };
 })();

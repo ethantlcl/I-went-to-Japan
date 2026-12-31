@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>I went to Japan</title>
-<meta name="description" content="A game about telling everyone you went to Japan. Surgeons, mourners, armed guards: everyone deserves to know.">
+<meta name="description" content="A game about telling everyone you went to Japan. Surgeons, newsreaders, armed guards: everyone deserves to know.">
 <meta name="theme-color" content="#0d0b12">
 <meta property="og:type" content="website">
 <meta property="og:title" content="I went to Japan">
@@ -46,6 +46,7 @@
     <div id="twin" class="slab"><span>I went to Japan</span></div>
   </div>
   <div id="stick" aria-hidden="true"><div id="knob"></div></div>
+  <button id="run" aria-pressed="false">Run</button>
   <button id="sneak" aria-pressed="false">Sneak</button>
   <button id="say" aria-label="Say “I went to Japan”. Hold to say it louder."><i id="charge"></i><span>I went<br>to Japan</span></button>
 </div>
@@ -55,7 +56,8 @@
   <div class="menu">
     <p>Nobody asked. Tell them anyway.</p>
     <button id="play" class="btn" data-first>Tell everyone</button>
-    <div class="row"><button id="to-passport" class="plain">Passport</button><button class="plain pick-voice">Choose your voice</button><button class="plain mute">Sound on</button></div>
+    <div class="row"><button id="to-passport" class="plain">Passport</button><button class="plain pick-voice">Choose your voice</button><button class="plain open-settings">Settings</button></div>
+    <button id="sound-off" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9z"/><path d="M16 9l6 6m0-6l-6 6" fill="none" stroke="currentColor" stroke-width="2.6"/></svg><span>Sound is off. Tap to turn it on.</span></button>
   </div>
 </section>
 
@@ -85,8 +87,8 @@
   <div class="menu">
     <h2 id="pause-name"></h2>
     <button id="resume" class="btn" data-first>Keep talking</button>
-    <div class="row"><button id="restart" class="plain">Start over</button><button id="quit" class="plain">Leave</button><button class="plain pick-voice">Voice</button><button class="plain mute">Sound on</button></div>
-    <p class="keys">Walk with WASD, look with the mouse, run with Shift. Press E to say it and hold E to say it louder. Press C to sneak at the military base.</p>
+    <div class="row"><button id="restart" class="plain">Start over</button><button id="quit" class="plain">Leave</button><button class="plain pick-voice">Voice</button><button class="plain open-settings">Settings</button><button class="plain mute">Sound on</button></div>
+    <p class="keys">Walk with WASD, look with the mouse, run with Shift. Press E to say it and hold E to say it louder. Press C to sneak.</p>
   </div>
 </section>
 
@@ -115,6 +117,18 @@
   </div>
 </section>
 
+<section id="settings" class="screen" hidden aria-labelledby="settings-h">
+  <div class="book small">
+    <h2 id="settings-h">Settings</h2>
+    <div class="switches">
+      <button class="switch" role="switch" data-key="invertX" data-first><strong>Invert horizontal look</strong><i></i></button>
+      <button class="switch" role="switch" data-key="invertY"><strong>Invert vertical look</strong><i></i></button>
+      <button class="switch" role="switch" data-key="sound"><strong>Sound</strong><i></i></button>
+    </div>
+    <button id="settings-done" class="btn">Done</button>
+  </div>
+</section>
+
 <section id="voices" class="screen" hidden aria-labelledby="voices-h">
   <div class="book small">
     <h2 id="voices-h">Choose your voice</h2>
@@ -123,6 +137,14 @@
     <button id="voice-done" class="btn">Use this voice</button>
   </div>
 </section>
+
+<div id="turn" role="dialog" aria-modal="true" aria-labelledby="turn-h" hidden>
+  <svg class="phone" viewBox="0 0 120 120" aria-hidden="true"><rect x="36" y="12" width="48" height="96" rx="9"/><circle cx="60" cy="52" r="13"/><path d="M52 99h16"/></svg>
+  <h2 id="turn-h">Turn your phone sideways</h2>
+  <p>It’s the best way to play.</p>
+  <p class="vol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9z"/><path d="M16 8.5a5 5 0 010 7M18.6 6a8.6 8.6 0 010 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Turn your sound on, too. Check silent mode.</p>
+  <button id="turn-skip" class="plain">Play upright</button>
+</div>
 
 <div id="toast" role="status"></div>
 <div id="nogl"><p>This game needs WebGL, and your browser has it switched off. Turn on hardware acceleration or try another browser.</p></div>

@@ -2,7 +2,11 @@
 let ac, master, amb, timer, noiseBuf, muted = false, step = 0, nextT = 0, mood = null;
 const N = (n) => 440 * 2 ** ((n - 69) / 12);
 
+// On iPhones this keeps the game audible even with the silent switch on.
+function session() { try { if (navigator.audioSession) navigator.audioSession.type = muted ? 'ambient' : 'playback'; } catch { /* older browsers */ } }
+export const blocked = () => !muted && (!ac || ac.state !== 'running');
 export function unlock() {
+  session();
   if (!ac) {
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     ac = new AC(); master = ac.createGain(); master.gain.value = muted ? 0 : 0.8;
@@ -10,9 +14,9 @@ export function unlock() {
     noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     if (mood) { const m = mood; mood = null; ambience(m); }
   }
-  if (ac.state === 'suspended') ac.resume().catch(() => {});
+  if (ac.state !== 'running') ac.resume().catch(() => {});
 }
-export function setMuted(m) { muted = m; if (master) master.gain.setTargetAtTime(m ? 0 : 0.8, ac.currentTime, 0.03); }
+export function setMuted(m) { muted = m; if (ac) session(); if (master) master.gain.setTargetAtTime(m ? 0 : 0.8, ac.currentTime, 0.03); }
 export function hush(on) { if (!ac) return; on ? ac.suspend().catch(() => {}) : ac.resume().catch(() => {}); }
 
 function tone(f, t, len, { type = 'triangle', gain = 0.2, attack = 0.005, slide, out } = {}) {
@@ -51,7 +55,7 @@ export const VOICES = [
   { id: 'crack', name: 'The Voice Crack', note: 'It breaks on “Japan”. Every time.' },
   { id: 'professor', name: 'The Know-It-All', note: 'British, smug, read one book about it' },
   { id: 'squeaker', name: 'The Squeaker', note: 'High, shrill, very excited' },
-  { id: 'monotone', name: 'The Monotone', note: 'One note, all through dinner' },
+  { id: 'monotone', name: 'The Deadpan', note: 'Slow, flat, will not be stopped' },
 ];
 export const TAKES = {
   a: ['I went to Japan', '日本に行ってきました'], b: ['Um, actually, I went to Japan', 'ていうか、日本に行ってきました'], c: ['So, I went to Japan', 'それで、日本に行ってきました'],
@@ -60,7 +64,7 @@ export const TAKES = {
 const clips = new Map(); let talking = null;
 export function loadVoice(id) { return Promise.all(Object.keys(TAKES).map((k) => clip(id, k))); }
 function clip(id, k) {
-  const key = `${id}-${k}`; if (!clips.has(key)) clips.set(key, fetch(`assets/voice/${key}.mp3`).then((r) => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).catch(() => { clips.delete(key); return null; }));
+  const key = `${id}-${k}`; if (!clips.has(key)) clips.set(key, fetch(`assets/voice/${key}.mp3?v=2`).then((r) => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).catch(() => { clips.delete(key); return null; }));
   return clips.get(key).then((b) => { if (!b || !ac || b instanceof AudioBuffer) return b; return ac.decodeAudioData(b.slice(0)).then((d) => { clips.set(key, Promise.resolve(d)); return d; }, () => null); });
 }
 export async function speak(id, take, { gain = 1, rate = 1 } = {}) {

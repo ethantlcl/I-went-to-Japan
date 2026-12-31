@@ -6,7 +6,7 @@ A browser game about telling everyone you went to Japan.
 
 ![I went to Japan](assets/cover.jpg)
 
-Interrupt open-heart surgery, a funeral, a live news broadcast, a bank robbery and a wedding. Sneak into a military base at night. Make sure nobody leaves without hearing about your trip. Then go back to Japan and tell them, too.
+Interrupt open-heart surgery, a live news broadcast, a bank robbery and a wedding. Sneak into a military base at night. Make sure nobody leaves without hearing about your trip. Then go back to Japan and tell them, too.
 
 It runs in any modern browser on phones, tablets, laptops and desktops. There is nothing to install, though you can add it to your home screen.
 
@@ -15,7 +15,7 @@ It runs in any modern browser on phones, tablets, laptops and desktops. There is
 | | Walk | Look | Say it | Say it louder | Sneak |
 |---|---|---|---|---|---|
 | Keyboard and mouse | WASD or arrows, Shift to run | Mouse | E, Space or click | Hold | C |
-| Touch | Drag on the left | Drag on the right | Tap the button | Hold | Tap Sneak |
+| Touch | Circle on the left, Run button | Drag on the right | Tap the button | Hold | Tap Sneak |
 | Gamepad | Left stick | Right stick | A | Hold | B |
 
 Sleeping people only hear you at full volume. Each scene has a par: say it that many times or fewer to be stamped *Insufferable*.
@@ -24,9 +24,13 @@ Sleeping people only hear you at full volume. Each scene has a par: say it that 
 
 Guards shoot on sight and won't listen while they do. Stay out of the light on the ground, come at them from behind or the side, and tell them you went to Japan: they put the gun down for good. If you are spotted, run, break their line of sight, and catch them as they come round the corner. Running and shouting both make noise.
 
+## Settings
+
+Invert the horizontal or vertical look, or turn the sound off, from **Settings** on the title or pause screen. On phones, landscape works best.
+
 ## Voice and card
 
-**Choose your voice** on the title or pause screen: Um, Actually; The Voice Crack; The Know-It-All; The Squeaker; or The Monotone.
+**Choose your voice** on the title or pause screen: Um, Actually; The Voice Crack; The Know-It-All; The Squeaker; or The Deadpan.
 
 **Share with friends** makes an "I went to Japan" card with your name, stamps and totals, to share or download as an image. It is drawn in the browser and nothing is uploaded.
 
@@ -49,7 +53,7 @@ It is a static site with relative paths, so any static host works. For GitHub Pa
 | File | What it does |
 |---|---|
 | `js/main.js` | Game loop, camera, scoring, screens |
-| `js/levels.js` | The seven scenes |
+| `js/levels.js` | The scenes. Add `off: true` to hide one (the funeral is hidden for now) |
 | `js/stealth.js` | Guards: sight, hearing, searching, shooting |
 | `js/card.js` | The shareable card |
 | `js/character.js` | Procedural people: bodies, hair, outfits, faces, poses |
@@ -58,7 +62,7 @@ It is a static site with relative paths, so any static host works. For GitHub Pa
 | `js/audio.js` | Synthesised music and effects, and voice playback |
 | `js/input.js` | Keyboard, mouse, touch and gamepad |
 
-All models, textures, music and effects are generated in code. The voices in `assets/voice` are synthetic: made with Kokoro, then re-pitched and reshaped.
+All models, textures, music and effects are generated in code. The voices in `assets/voice` are synthetic: made with Kokoro and sped up slightly.
 
 ## Credits
 

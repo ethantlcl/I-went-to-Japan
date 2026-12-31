@@ -38,7 +38,8 @@ function flowers(w, x, y, z, rx, rz, n, cols, R, r = 0.06) {
   for (let i = 0; i < n; i++) { const a = R() * 6.28, d = Math.sqrt(R()); w.ball(x + Math.cos(a) * d * rx, y + R() * 0.09, z + Math.sin(a) * d * rz, r * (0.7 + R() * 0.6), pick(R, cols), { seg: 0 }); }
 }
 
-export const LEVELS = [
+// Set `off: true` on a scene to hide it from the game without deleting it.
+const SCENES = [
   // ------------------------------------------------------------------ 1
   {
     id: 'surgery', name: 'Open-heart surgery', kanji: '医', par: 4, who: 'people', mood: 'monitor', title: { x: -0.1, z: -1.75 },
@@ -85,7 +86,7 @@ export const LEVELS = [
   },
   // ------------------------------------------------------------------ 2
   {
-    id: 'funeral', name: 'The funeral', kanji: '葬', par: 4, who: 'mourners', mood: 'rain',
+    off: true, id: 'funeral', name: 'The funeral', kanji: '葬', par: 4, who: 'mourners', mood: 'rain',
     brief: 'Gerald has died. More importantly, nobody here knows about your trip.',
     done: 'A beautiful service. Everyone left talking about you.',
     lines: ['Finally, some good news.', 'Gerald who?', 'Gerald would have hated this. Go on.', 'This really puts things in perspective.', 'Wait, really?', 'How was the ramen?', 'I needed to hear that.', 'Best funeral ever.', 'My condolences. And congratulations!'],
@@ -384,3 +385,4 @@ export const LEVELS = [
     },
   },
 ];
+export const LEVELS = SCENES.filter((l) => !l.off);

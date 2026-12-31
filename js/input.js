@@ -3,8 +3,8 @@ const KEYS = { KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', KeyA: 'l', Ar
 
 export class Input {
   constructor(canvas, els, hooks) {
-    this.down = {}; this.lx = this.ly = 0; this.stick = { x: 0, y: 0 }; this.sources = new Set(); this.pad = { x: 0, y: 0 }; this.active = false; this.hooks = hooks; this.canvas = canvas;
-    this.mode = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches ? 'touch' : 'keys'; this.setMode(this.mode);
+    this.down = {}; this.lx = this.ly = 0; this.stick = { x: 0, y: 0 }; this.sources = new Set(); this.pad = { x: 0, y: 0 }; this.active = false; this.running = false; this.hooks = hooks; this.canvas = canvas;
+    this.mode = matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 0 && !matchMedia('(hover: hover)').matches) ? 'touch' : 'keys'; this.setMode(this.mode);
     addEventListener('keydown', (e) => {
       if (e.code === 'Escape' || e.code === 'KeyP') { if (!e.repeat) hooks.pause(); return; }
       const k = KEYS[e.code]; if (!k || !this.active || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -15,6 +15,11 @@ export class Input {
 
     // canvas: mouse look (pointer lock or drag) and touch look
     let look = null, stick = null, ox = 0, oy = 0;
+    const steer = (e) => {
+      let x = e.clientX - ox, y = e.clientY - oy; const l = Math.hypot(x, y), m = 52; if (l > m) { x *= m / l; y *= m / l; }
+      const dead = l < 7; this.stick.x = dead ? 0 : x / m; this.stick.y = dead ? 0 : -y / m; els.knob.style.transform = `translate(${x}px, ${y}px)`;
+    };
+    const drop = () => { stick = null; this.stick.x = this.stick.y = 0; els.stick.classList.remove('on'); els.stick.style.left = els.stick.style.top = els.knob.style.transform = ''; };
     canvas.addEventListener('pointerdown', (e) => {
       if (!this.active) return;
       if (e.pointerType === 'mouse') {
@@ -25,21 +30,21 @@ export class Input {
         return;
       }
       this.setMode('touch');
-      if (e.clientX < innerWidth * 0.46 && !stick) {
-        stick = e.pointerId; ox = e.clientX; oy = e.clientY; els.stick.style.transform = `translate(${ox}px, ${oy}px)`; els.stick.classList.add('on'); els.knob.style.transform = '';
+      if (e.clientX < innerWidth * 0.46 && stick === null) {
+        // grab the circle where it sits, or bring it to the thumb if that lands elsewhere
+        stick = e.pointerId; const r = els.stick.getBoundingClientRect(); ox = r.left; oy = r.top; if (Math.hypot(e.clientX - ox, e.clientY - oy) > 70) { ox = e.clientX; oy = e.clientY; els.stick.style.left = `${ox}px`; els.stick.style.top = `${oy}px`; } els.stick.classList.add('on'); steer(e);
       } else if (!look) look = { id: e.pointerId, x: e.clientX, y: e.clientY };
       canvas.setPointerCapture?.(e.pointerId);
     });
     canvas.addEventListener('pointermove', (e) => {
       if (document.pointerLockElement === canvas) { this.lx += e.movementX * 0.0023; this.ly += e.movementY * 0.0018; return; }
       if (e.pointerId === stick) {
-        let x = e.clientX - ox, y = e.clientY - oy; const l = Math.hypot(x, y), m = 52; if (l > m) { x *= m / l; y *= m / l; }
-        this.stick.x = x / m; this.stick.y = -y / m; els.knob.style.transform = `translate(${x}px, ${y}px)`;
+        steer(e);
       } else if (look && e.pointerId === look.id) { const s = e.pointerType === 'mouse' ? 0.004 : 0.0062; this.lx += (e.clientX - look.x) * s; this.ly += (e.clientY - look.y) * s * 0.7; look.x = e.clientX; look.y = e.clientY; }
     });
-    const up = (e) => { if (e.pointerType === 'mouse') this.release('mouse'); if (e.pointerId === stick) { stick = null; this.stick.x = this.stick.y = 0; els.stick.classList.remove('on'); } if (look?.id === e.pointerId) look = null; };
+    const up = (e) => { if (e.pointerType === 'mouse') this.release('mouse'); if (e.pointerId === stick) drop(); if (look?.id === e.pointerId) look = null; };
     canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); addEventListener('mouseup', () => this.release('mouse'));
-    this.endTouches = () => { stick = null; look = null; this.stick.x = this.stick.y = 0; els.stick.classList.remove('on'); };
+    this.endTouches = () => { drop(); look = null; };
     document.addEventListener('pointerlockchange', () => { look = null; if (document.pointerLockElement !== canvas && this.active) { this.release('mouse', true); hooks.unlocked(); } });
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
@@ -65,7 +70,7 @@ export class Input {
   }
   get move() {
     const d = this.down; let x = (d.r ? 1 : 0) - (d.l ? 1 : 0) + this.stick.x + this.pad.x, y = (d.u ? 1 : 0) - (d.d ? 1 : 0) + this.stick.y + this.pad.y; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; }
-    return { x, y, run: d.run || this.mode !== 'keys' && l > 0.88 };
+    return { x, y, run: d.run || (this.mode === 'touch' && this.running) || (this.mode === 'pad' && l > 0.88) };
   }
   takeLook() { const r = [this.lx, this.ly]; this.lx = this.ly = 0; return r; }
 }
