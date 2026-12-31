@@ -6,19 +6,29 @@ A browser game about telling everyone you went to Japan.
 
 ![I went to Japan](assets/cover.jpg)
 
-Walk into a funeral, a live news broadcast, a bank robbery, a wedding and open-heart surgery, and make sure nobody leaves without hearing about your trip. Then go back to Japan and tell them, too.
+Interrupt open-heart surgery, a funeral, a live news broadcast, a bank robbery and a wedding. Sneak into a military base at night. Make sure nobody leaves without hearing about your trip. Then go back to Japan and tell them, too.
 
 It runs in any modern browser on phones, tablets, laptops and desktops. There is nothing to install, though you can add it to your home screen.
 
 ## Controls
 
-| | Walk | Look | Say it | Say it louder |
-|---|---|---|---|---|
-| Keyboard and mouse | WASD or arrows, Shift to run | Mouse | E, Space or click | Hold |
-| Touch | Drag on the left | Drag on the right | Tap the button | Hold |
-| Gamepad | Left stick | Right stick | A | Hold |
+| | Walk | Look | Say it | Say it louder | Sneak |
+|---|---|---|---|---|---|
+| Keyboard and mouse | WASD or arrows, Shift to run | Mouse | E, Space or click | Hold | C |
+| Touch | Drag on the left | Drag on the right | Tap the button | Hold | Tap Sneak |
+| Gamepad | Left stick | Right stick | A | Hold | B |
 
 Sleeping people only hear you at full volume. Each scene has a par: say it that many times or fewer to be stamped *Insufferable*.
+
+## The military base
+
+Guards shoot on sight and won't listen while they do. Stay out of the light on the ground, come at them from behind or the side, and tell them you went to Japan: they put the gun down for good. If you are spotted, run, break their line of sight, and catch them as they come round the corner. Running and shouting both make noise.
+
+## Voice and card
+
+**Choose your voice** on the title or pause screen: Um, Actually; The Voice Crack; The Know-It-All; The Squeaker; or The Monotone.
+
+**Share with friends** makes an "I went to Japan" card with your name, stamps and totals, to share or download as an image. It is drawn in the browser and nothing is uploaded.
 
 ## Run it locally
 
@@ -39,17 +49,20 @@ It is a static site with relative paths, so any static host works. For GitHub Pa
 | File | What it does |
 |---|---|
 | `js/main.js` | Game loop, camera, scoring, screens |
-| `js/levels.js` | The six scenes |
+| `js/levels.js` | The seven scenes |
+| `js/stealth.js` | Guards: sight, hearing, searching, shooting |
+| `js/card.js` | The shareable card |
 | `js/character.js` | Procedural people: bodies, hair, outfits, faces, poses |
 | `js/world.js` | Props, crowds, colliders, weather |
 | `js/geo.js` | Cel shading, ink outlines, geometry batching |
-| `js/audio.js` | Synthesised music and effects, plus the browser's own voice |
+| `js/audio.js` | Synthesised music and effects, and voice playback |
 | `js/input.js` | Keyboard, mouse, touch and gamepad |
 
-All models, textures and sounds are generated in code.
+All models, textures, music and effects are generated in code. The voices in `assets/voice` are synthetic: made with Kokoro, then re-pitched and reshaped.
 
 ## Credits
 
 - The idea comes from [a reel by Maksym (@maksym.comedy)](https://www.instagram.com/reel/Dhlv4KWBYZ8/), "Day 1 of making unpublishable games". This is an unofficial fan remake. It uses none of the original's code or assets.
 - [Three.js](https://threejs.org) (MIT), bundled in `vendor/`.
 - [Barlow Condensed](https://github.com/jpt/barlow) and [Dela Gothic One](https://github.com/syakuzen/DelaGothic) (SIL Open Font License).
+- Voices made with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0).

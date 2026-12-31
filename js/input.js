@@ -1,5 +1,5 @@
 // Keyboard + mouse, touch, and gamepad, folded into one state.
-const KEYS = { KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r', ShiftLeft: 'run', ShiftRight: 'run', KeyE: 'say', Space: 'say', Enter: 'say' };
+const KEYS = { KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r', ShiftLeft: 'run', ShiftRight: 'run', KeyE: 'say', Space: 'say', Enter: 'say', KeyC: 'sneak' };
 
 export class Input {
   constructor(canvas, els, hooks) {
@@ -8,7 +8,7 @@ export class Input {
     addEventListener('keydown', (e) => {
       if (e.code === 'Escape' || e.code === 'KeyP') { if (!e.repeat) hooks.pause(); return; }
       const k = KEYS[e.code]; if (!k || !this.active || e.ctrlKey || e.metaKey || e.altKey) return;
-      e.preventDefault(); if (e.repeat) return; this.setMode('keys'); this.down[k] = true; if (k === 'say') this.press('key');
+      e.preventDefault(); if (e.repeat) return; this.setMode('keys'); this.down[k] = true; if (k === 'say') this.press('key'); if (k === 'sneak') hooks.sneak();
     });
     addEventListener('keyup', (e) => { const k = KEYS[e.code]; if (!k) return; this.down[k] = false; if (k === 'say') this.release('key'); });
     addEventListener('blur', () => this.reset());
@@ -60,6 +60,7 @@ export class Input {
     if (this.pad.x || this.pad.y || b(0)) this.setMode('pad');
     const A = b(0) || b(2) || b(7), S = b(9);
     if (A !== !!this.padA) { this.padA = A; if (A) { if (this.active) this.press('pad'); else this.hooks.confirm(); } else this.release('pad'); }
+    const C = b(1); if (C !== !!this.padC) { this.padC = C; if (C && this.active) this.hooks.sneak(); }
     if (S !== !!this.padS) { this.padS = S; if (S) this.hooks.pause(); }
   }
   get move() {

@@ -34,7 +34,7 @@ export class World {
   }
 
   // ---- collision
-  block(x, z, sx, sz, tall = false) { this.boxes.push({ x0: x - sx / 2, x1: x + sx / 2, z0: z - sz / 2, z1: z + sz / 2, tall }); }
+  block(x, z, sx, sz, h = 1) { this.boxes.push({ x0: x - sx / 2, x1: x + sx / 2, z0: z - sz / 2, z1: z + sz / 2, h: h === true ? 9 : h || 1 }); }
   round(x, z, r) { this.circles.push({ x, z, r }); }
 
   // ---- surfaces

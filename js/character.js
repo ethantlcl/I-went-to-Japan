@@ -345,6 +345,8 @@ function buildGeometry(look) {
   if (L.hat) {
     const c = C(L.hatColor || '#17151c');
     if (L.hat === 'bowler') b.loft([[1.69, 0.175, 0.185, 0, 0, c, h], [1.698, 0.175, 0.185, 0, 0, c, h], [1.7, 0.122, 0.134, 0, 0, c, h], [1.78, 0.115, 0.125, 0, 0, c, h], [1.82, 0.08, 0.09, 0, 0, c, h], [1.835, 0.02, 0.02, 0, 0, c, h]], { seg: 18 });
+    if (L.hat === 'helmet') b.loft([[1.635, 0.142, 0.158, 0, 0.004, c, h], [1.65, 0.146, 0.162, 0, 0.004, c, h], [1.7, 0.134, 0.148, 0, -0.004, c, h], [1.76, 0.108, 0.118, 0, -0.008, c, h], [1.795, 0.06, 0.066, 0, -0.008, c, h], [1.805, 0.01, 0.01, 0, -0.008, c, h]], { seg: 16 });
+    if (L.hat === 'cap') b.loft([[1.672, 0.122, 0.165, 0, 0.045, C('#15161c'), h], [1.684, 0.122, 0.165, 0, 0.045, C('#15161c'), h], [1.69, 0.121, 0.132, 0, -0.004, c, h], [1.73, 0.122, 0.134, 0, -0.004, c, h], [1.775, 0.158, 0.168, 0, 0.0, c, h], [1.795, 0.15, 0.16, 0, 0.0, c, h], [1.805, 0.02, 0.02, 0, 0, c, h]], { seg: 18 });
     if (L.hat === 'scrub') b.loft([[1.655, 0.117, 0.13, 0, -0.006, c, h], [1.7, 0.122, 0.134, 0, -0.008, c, h], [1.755, 0.1, 0.11, 0, -0.014, c, h], [1.785, 0.03, 0.04, 0, -0.014, c, h]], { seg: 16 });
     if (L.hat === 'cone') b.loft([[1.665, 0.27, 0.27, 0, 0, c, h], [1.675, 0.26, 0.26, 0, 0, c, h], [1.83, 0.01, 0.01, 0, 0, c, h]], { seg: 18 });
     if (L.hat === 'band') b.loft([[1.66, 0.121, 0.133, 0, -0.004, c, h], [1.69, 0.119, 0.131, 0, -0.004, c, h]], { seg: 18 });
@@ -390,6 +392,9 @@ const POSES = {
   cheer: { armR: [-0.3, 0, -2.6], foreR: [0, 0, 0.2], armL: [-0.3, 0, 2.6], foreL: [0, 0, -0.2], head: [-0.12, 0, 0] },
   shrug: { armR: [-0.35, 0, -0.35], foreR: [-1.35, 0, -0.9], armL: [-0.35, 0, 0.35], foreL: [-1.35, 0, 0.9], head: [0.05, 0, 0.16] },
   situp: { chest: [1.3, 0, 0], armR: [-0.3, 0, -2.6], armL: [-0.3, 0, 2.6], head: [0.1, 0, 0] },
+  guard: { armR: [-0.45, 0, 0.12], foreR: [-1.5, 0, 0.5], armL: [-0.6, 0, -0.08], foreL: [-1.25, 0, -0.55] },
+  aim: { armR: [-0.95, 0, 0.12], foreR: [-0.95, 0, 0.35], armL: [-1.3, 0, -0.32], foreL: [-0.3, 0, -0.05], head: [0.05, 0, -0.1] },
+  card: { armL: [-0.25, 0, 2.55], foreL: [0, 0, 0.35], armR: [0.1, 0, -0.72], foreR: [-0.35, 0, 1.5], head: [-0.06, 0, -0.1] },
   lie: { armL: [0, 0, 0.12], armR: [0, 0, -0.12] },
   dig: { armR: [-0.9, 0, 0.15], foreR: [-0.5, 0, 0.2], armL: [-0.7, 0, -0.1], foreL: [-1.0, 0, -0.3], chest: [0.3, 0, 0], head: [0.2, 0, 0] },
 };
@@ -438,6 +443,7 @@ export class Character {
     this.t += dt;
     const P = POSES[this.pose] || POSES.idle, walk = Math.min(1, this.speed / 1.2), run = Math.min(1, this.speed / 4.5);
     this.phase += dt * (3.6 + this.speed * 2.15) * (walk > 0.05 ? 1 : 0);
+    const Q = (this.crouch = (this.crouch || 0) + ((this.sneaking ? 1 : 0) - (this.crouch || 0)) * (1 - Math.exp(-10 * dt)));
     const S = Math.sin(this.phase), K = Math.cos(this.phase), amp = walk * (0.42 + run * 0.4);
     const k = this.snap ? 1 : 1 - Math.exp(-13 * dt); this.snap = false;
     const seated = SEATED.has(this.pose);
@@ -449,6 +455,9 @@ export class Character {
         else if (this.pose === 'idle' && n === 'armL') x = -S * amp * 0.85; else if (this.pose === 'idle' && n === 'armR') x = S * amp * 0.85;
         else if (this.pose === 'idle' && (n === 'foreL' || n === 'foreR')) x = -0.25 - run * 0.9;
         else if (n === 'chest') { x += run * 0.16; y += S * 0.08 * walk; }
+      }
+      if (Q > 0.01 && !seated) {
+        if (n === 'legL' || n === 'legR') x = x * (1 - Q * 0.35) - 1.12 * Q; else if (n === 'shinL' || n === 'shinR') x = x * (1 - Q * 0.4) + 1.76 * Q; else if (n === 'chest') x += 0.5 * Q; else if (n === 'head') x -= 0.42 * Q;
       }
       if (n === 'chest') x += Math.sin(this.t * 1.7) * 0.015;
       if (this.pose === 'talk' && n === 'foreL') { x += Math.sin(this.t * 9) * 0.22; z += Math.sin(this.t * 6.3) * 0.2; }
@@ -464,8 +473,8 @@ export class Character {
     }
     this.hip += ((P.hip || 0) - this.hip) * k;
     this.hop = Math.max(0, (this.hop || 0) - dt * 2.6);
-    this.bones.hips.position.y = 0.92 + this.hip - Math.abs(S) * 0.035 * walk;
-    this.bones.root.position.y = Math.sin(this.hop * Math.PI) * 0.16;
+    this.bones.hips.position.y = 0.92 + this.hip - (seated ? 0 : Q * 0.34) - Math.abs(S) * 0.035 * walk;
+    this.bones.root.position.y = Math.sin(this.hop * Math.PI) * 0.16 + (this.lift || 0);
     this.group.rotation.y = this.yaw;
   }
   turn(target, rate, dt) { this.yaw += wrap(target - this.yaw) * (1 - Math.exp(-rate * dt)); }
